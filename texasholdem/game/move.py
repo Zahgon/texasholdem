@@ -85,7 +85,7 @@ class MoveIterator(Sequence):
         Returns:
             List[ActionType]: A list of action types represented
         """
-        return self._action_types
+        pass
 
     @property
     def raise_range(self) -> range:
@@ -95,7 +95,7 @@ class MoveIterator(Sequence):
         Returns:
             range: The range of the represented raise action.
         """
-        return self._raise_range
+        pass
 
     def sample(
         self, num=1

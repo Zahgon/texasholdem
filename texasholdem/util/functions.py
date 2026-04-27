@@ -31,13 +31,7 @@ def check_raise(exc_type: Type[Exception]):
 
     def decorator(func: Callable[[_T], Tuple[bool, str]]) -> Callable[[_T], bool]:
         @wraps(func)
-        def inner(*args, throws=False, **kwargs):
-            ret, msg = func(*args, **kwargs)
-            if not ret and throws:
-                raise exc_type(msg)
-            return ret
-
-        return inner
+        pass
 
     return decorator
 
@@ -55,13 +49,7 @@ def handle(handler: Callable[[_E], Any], exc_type: _E = Exception):
 
     def decorator(func: _F) -> _F:
         @wraps(func)
-        def inner(*args, **kwargs):
-            try:
-                return func(*args, **kwargs)
-            except exc_type as exc:  # # pylint: disable=broad-except
-                return handler(exc)
-
-        return inner
+        pass
 
     return decorator
 
@@ -77,11 +65,7 @@ def preflight(prerun: Callable[[_T], Any]):
 
     def decorator(func: Callable[[_T], _R]) -> Callable[[_T], _R]:
         @wraps(func)
-        def inner(*args, **kwargs):
-            prerun(*args, **kwargs)
-            return func(*args, **kwargs)
-
-        return inner
+        pass
 
     return decorator
 

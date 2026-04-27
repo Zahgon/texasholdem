@@ -39,29 +39,14 @@ class Deck:
             ValueError: If the deck size is less than the given n.
 
         """
-        if len(self.cards) < num:
-            raise ValueError(
-                f"Cannot draw {num} cards from deck of size {len(self.cards)}"
-            )
-
-        cards = self.cards[:num]
-        self.cards = self.cards[num:]
-        return cards
+        pass
 
     def __str__(self) -> str:
         return card.card_list_to_pretty_str(self.cards)
 
     @staticmethod
     def _get_full_deck() -> List[Card]:
-        if Deck._FULL_DECK:
-            return list(Deck._FULL_DECK)
-
-        # create the standard 52 card deck
-        for rank in Card.STR_RANKS:
-            for suit in Card.CHAR_SUIT_TO_INT_SUIT:
-                Deck._FULL_DECK.append(Card(rank + suit))
-
-        return list(Deck._FULL_DECK)
+        pass
 
     def copy(self, shuffle: bool = True) -> Deck:
         """
@@ -73,11 +58,7 @@ class Deck:
            Deck: A copy of the deck
 
         """
-        deck = Deck()
-        deck.cards = self.cards.copy()
-        if shuffle:
-            deck.shuffle()
-        return deck
+        pass
 
     def __copy__(self):
         return self.copy(shuffle=False)

@@ -96,19 +96,7 @@ class Card(int):
         Returns:
             Card: The 32-bit int representing the card as described above
         """
-
-        rank_char = string[0]
-        suit_char = string[1]
-        rank_int = Card.CHAR_RANK_TO_INT_RANK[rank_char]
-        suit_int = Card.CHAR_SUIT_TO_INT_SUIT[suit_char]
-        rank_prime = Card.PRIMES[rank_int]
-
-        bitrank = 1 << rank_int << 16
-        suit = suit_int << 12
-        rank = rank_int << 8
-
-        card_int = bitrank | suit | rank | rank_prime
-        return Card.from_int(card_int)
+        pass
 
     @classmethod
     def from_int(cls, card_int: int) -> Card:
@@ -124,7 +112,7 @@ class Card(int):
             Card: The 32-bit int representing the card as described above
 
         """
-        return super(Card, cls).__new__(cls, card_int)
+        pass
 
     def __str__(self) -> str:
         """
@@ -155,8 +143,7 @@ class Card(int):
             int: Number between 0-12, representing the rank of the card.
 
         """
-
-        return (self >> 8) & 0xF
+        pass
 
     @property
     def suit(self) -> int:
@@ -183,7 +170,7 @@ class Card(int):
             int: 1,2,4, or 8, representing the suit of the card from the above table.
 
         """
-        return (self >> 12) & 0xF
+        pass
 
     @property
     def bitrank(self) -> int:
@@ -198,7 +185,7 @@ class Card(int):
             int: 2^k where k is the rank of the card.
 
         """
-        return (self >> 16) & 0x1FFF
+        pass
 
     @property
     def prime(self) -> int:
@@ -210,7 +197,7 @@ class Card(int):
             134236965 ("Kd") --> 37
 
         """
-        return self & 0x3F
+        pass
 
     @property
     def pretty_string(self) -> str:
@@ -218,7 +205,7 @@ class Card(int):
         A human-readable pretty string with ascii suits.
 
         """
-        return f"[ {Card.STR_RANKS[self.rank]} {Card.PRETTY_SUITS[self.suit]} ]"
+        pass
 
     @property
     def binary_string(self) -> str:
@@ -227,15 +214,7 @@ class Card(int):
         human readable string in groups of four digits.
 
         """
-        bstr = bin(self)[2:][::-1]  # chop off the 0b and THEN reverse string
-        output = list("".join(["0000" + "\t"] * 7) + "0000")
-
-        for i, b_char in enumerate(bstr, 0):
-            output[i + int(i / 4)] = b_char
-
-        # output the string to console
-        output.reverse()
-        return "".join(output)
+        pass
 
 
 def card_strings_to_int(card_strs: Iterable[str]) -> List[Card]:
@@ -246,10 +225,7 @@ def card_strings_to_int(card_strs: Iterable[str]) -> List[Card]:
         List[Card]: The cards in the corresponding int format.
 
     """
-    bhand = []
-    for card_str in card_strs:
-        bhand.append(Card(card_str))
-    return bhand
+    pass
 
 
 def prime_product_from_hand(cards: Iterable[Card]) -> int:
@@ -309,4 +285,4 @@ def card_list_to_pretty_str(cards: List[Card]) -> str:
         string: A human-readable pretty string with ascii suits.
 
     """
-    return " ".join(card.pretty_string for card in cards)
+    pass

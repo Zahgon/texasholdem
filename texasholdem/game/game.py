@@ -104,10 +104,7 @@ class Pot:
             amount (int): The amount to post into this pot
 
         """
-        self.player_amounts[player_id] = self.player_amounts.get(player_id, 0) + amount
-
-        if self.player_amounts[player_id] > self.raised:
-            self.raised = self.player_amounts[player_id]
+        pass
 
     def get_player_amount(self, player_id: int) -> int:
         """
@@ -125,8 +122,7 @@ class Pot:
             Iterator[int]: An iterator over the player player_id's that have a stake in this pot.
 
         """
-
-        return iter(self.player_amounts.keys())
+        pass
 
     def collect_bets(self):
         """
@@ -134,10 +130,7 @@ class Pot:
         the total amount. Resets player betting.
 
         """
-        self.raised = 0
-        for player_id, player_amount in self.player_amounts.items():
-            self.amount += player_amount
-            self.player_amounts[player_id] = 0
+        pass
 
     def remove_player(self, player_id: int):
         """
@@ -148,10 +141,7 @@ class Pot:
             player_id (int): The player id
 
         """
-        if player_id not in self.player_amounts:
-            return
-
-        self.amount += self.player_amounts.pop(player_id)
+        pass
 
     def get_amount(self) -> int:
         """
@@ -181,20 +171,7 @@ class Pot:
             Pot, optional: The new Pot or None if self.raised <= raised_level
 
         """
-        if self.raised <= raised_level:
-            return None
-
-        split_pot = Pot()
-        self.raised = raised_level
-
-        for player_id in self.players_in_pot():
-            # player currently in last pot, post overflow to the split pot
-            if self.get_player_amount(player_id) > self.raised:
-                overflow = self.get_player_amount(player_id) - self.raised
-                split_pot.player_post(player_id, overflow)
-                self.player_amounts[player_id] -= overflow
-
-        return split_pot
+        pass
 
 
 class GameState(Enum):
@@ -299,7 +276,7 @@ class TexasHoldEm:
         """
         Get the last action (check, call, raise of flop).
         """
-        return self._action
+        pass
 
     def _prehand(self):
         """
@@ -307,69 +284,7 @@ class TexasHoldEm:
         dealing cards and setup for preflop.
 
         """
-        if self.hand_phase != HandPhase.PREHAND:
-            raise ValueError("Not time for prehand!")
-
-        # set statuses for players
-        for player_id in self.player_iter(loc=0):
-            self.players[player_id].last_pot = 0
-
-            if self.players[player_id].chips == 0:
-                self.players[player_id].state = PlayerState.SKIP
-            else:
-                self.players[player_id].state = PlayerState.TO_CALL
-
-        active_players = list(self.in_pot_iter(self.btn_loc + 1))
-
-        # stop if only 1 player
-        if len(active_players) <= 1:
-            self.game_state = GameState.STOPPED
-            return
-
-        # change btn loc (at least 2 players)
-        self.btn_loc = active_players[0]
-        self.sb_loc = active_players[1]
-
-        # heads up edge case => sb = btn
-        if len(active_players) == 2:
-            self.sb_loc = self.btn_loc
-
-        self.bb_loc = next(self.in_pot_iter(self.sb_loc + 1))
-
-        # reset pots
-        self.pots = [Pot()]
-
-        # deal cards
-        self._deck = Deck()
-        self.hands = {}
-        self.board = []
-
-        for player_id in self.in_pot_iter(self.btn_loc + 1):
-            self.hands[player_id] = self._deck.draw(num=2)
-
-        # reset history
-        self._action = None, None
-        self.raise_option = True
-        self.hand_history = History(
-            prehand=PrehandHistory(
-                btn_loc=self.btn_loc,
-                big_blind=self.big_blind,
-                small_blind=self.small_blind,
-                player_chips={
-                    i: self.players[i].chips for i in range(self.max_players)
-                },
-                player_cards=self.hands,
-            )
-        )
-
-        # post blinds
-        self._player_post(self.sb_loc, self.small_blind)
-        self._player_post(self.bb_loc, self.big_blind)
-        self.last_raise = 0
-
-        # action to left of BB
-        self.current_player = next(self.in_pot_iter(loc=self.bb_loc + 1))
-        self.num_hands += 1
+        pass
 
     def player_iter(
         self,
@@ -420,11 +335,7 @@ class TexasHoldEm:
             Iterator[int]: An iterator over players with a stake in the pot
 
         """
-        if loc is None:
-            loc = self.current_player
-        yield from self.player_iter(
-            loc=loc, reverse=reverse, filter_states=(PlayerState.OUT, PlayerState.SKIP)
-        )
+        pass
 
     def active_iter(self, loc: int = None, reverse: bool = False) -> Iterator[int]:
         """
@@ -456,17 +367,7 @@ class TexasHoldEm:
             raised_level (int): The chip count to cut off at
 
         """
-        pot = self._get_pot(pot_id)
-        split_pot = pot.split_pot(raised_level)
-
-        if not split_pot:
-            return
-
-        self.pots.insert(pot_id + 1, split_pot)
-
-        for player_id in self.active_iter():
-            if self.players[player_id].chips > self.chips_to_call(player_id):
-                self.players[player_id].last_pot += 1
+        pass
 
     def _player_post(self, player_id: int, amount: int):
         """
@@ -479,48 +380,7 @@ class TexasHoldEm:
             amount (int): The amount to post
 
         """
-        amount = min(self.players[player_id].chips, amount)
-        original_amount = amount
-        last_pot = self.players[player_id].last_pot
-
-        # if a player posts, they are in the pot
-        if amount == self.players[player_id].chips:
-            self.players[player_id].state = PlayerState.ALL_IN
-        else:
-            self.players[player_id].state = PlayerState.IN
-
-        # call in previous pots
-        for i in range(last_pot):
-            amount = amount - self._get_pot(i).chips_to_call(player_id)
-            self.pots[i].player_post(player_id, self.pots[i].chips_to_call(player_id))
-
-        prev_raise_level = self.pots[last_pot].raised
-        self._get_pot(last_pot).player_post(player_id, amount)
-
-        last_raise = self.pots[last_pot].raised - prev_raise_level
-        self.last_raise = max(last_raise, self.last_raise)
-
-        # players previously in pot need to call in event of a raise
-        if last_raise > 0:
-            for pot_player_id in self._get_pot(last_pot).players_in_pot():
-                if (
-                    self._get_pot(last_pot).chips_to_call(pot_player_id) > 0
-                    and self.players[pot_player_id].state == PlayerState.IN
-                ):
-                    self.players[pot_player_id].state = PlayerState.TO_CALL
-
-        # if a player is all_in in this pot, split a new one off
-        if PlayerState.ALL_IN in (
-            self.players[i].state for i in self._get_pot(last_pot).players_in_pot()
-        ):
-            raised_level = min(
-                self._get_pot(last_pot).get_player_amount(i)
-                for i in self._get_pot(last_pot).players_in_pot()
-                if self.players[i].state == PlayerState.ALL_IN
-            )
-            self._split_pot(last_pot, raised_level)
-
-        self.players[player_id].chips = self.players[player_id].chips - original_amount
+        pass
 
     def _get_pot(self, pot_id: int) -> Pot:
         """
@@ -543,7 +403,7 @@ class TexasHoldEm:
             Pot: The current "active" pot
 
         """
-        return self._get_pot(self._last_pot_id())
+        pass
 
     def _last_pot_id(self) -> int:
         """
@@ -551,7 +411,7 @@ class TexasHoldEm:
             int: The pot player_id of the last pot.
 
         """
-        return len(self.pots) - 1
+        pass
 
     def _is_hand_over(self) -> bool:
         """
@@ -577,58 +437,7 @@ class TexasHoldEm:
         the board has 5 cards before settling.
 
         """
-        if self.hand_phase != HandPhase.SETTLE:
-            raise ValueError("Not time for Settle!")
-
-        settle_history = SettleHistory(new_cards=[], pot_winners={})
-        self.hand_history[HandPhase.SETTLE] = settle_history
-
-        self.current_player = next(self.in_pot_iter(loc=self.btn_loc + 1))
-
-        for i, pot in enumerate(self.pots, 0):
-            players_in_pot = list(pot.players_in_pot())
-            # only player left in pot wins
-            if len(players_in_pot) == 1:
-                self.players[players_in_pot[0]].chips += pot.get_total_amount()
-                settle_history.pot_winners[i] = (
-                    pot.get_total_amount(),
-                    -1,
-                    players_in_pot,
-                )
-                continue
-
-            # make sure there is 5 cards on the board
-            if len(self.board) < 5:
-                new_cards = self._deck.draw(num=5 - len(self.board))
-                settle_history.new_cards.extend(new_cards)
-                self.board.extend(new_cards)
-
-            player_ranks = {}
-            for player_id in players_in_pot:
-                player_ranks[player_id] = evaluator.evaluate(
-                    self.hands[player_id], self.board
-                )
-
-            best_rank = min(player_ranks.values())
-            winners = [
-                player_id
-                for player_id, player_rank in player_ranks.items()
-                if player_rank == best_rank
-            ]
-
-            settle_history.pot_winners[i] = (pot.get_total_amount(), best_rank, winners)
-
-            win_amount = pot.get_total_amount() // len(winners)
-            for player_id in winners:
-                self.players[player_id].chips += win_amount
-
-            # leftover chip goes to player left of the button WSOP Rule 73
-            leftover = pot.get_total_amount() - (win_amount * len(winners))
-            if leftover:
-                for j in self.in_pot_iter(loc=self.btn_loc + 1):
-                    if j in winners:
-                        self.players[j].chips += leftover
-                        break
+        pass
 
     def chips_to_call(self, player_id: int) -> int:
         """
@@ -663,11 +472,7 @@ class TexasHoldEm:
             int: The amount of chips the player is eligible to win
 
         """
-        return sum(
-            self._get_pot(i).get_total_amount()
-            for i in range(len(self.pots))
-            if player_id in self._get_pot(i).players_in_pot()
-        )
+        pass
 
     @versionadded(version="0.6.0")
     def total_to_value(self, total: Optional[int], player_id: int) -> Optional[int]:
@@ -681,9 +486,7 @@ class TexasHoldEm:
         Returns:
             Optional[int]: A translation to an amount the player is raising *by*
         """
-        if not total:
-            return None
-        return total - self.chips_to_call(player_id) - self.player_bet_amount(player_id)
+        pass
 
     @versionadded(version="0.6.0")
     def value_to_total(self, value: Optional[int], player_id: int) -> Optional[int]:
@@ -746,94 +549,7 @@ class TexasHoldEm:
             ValueError: If move is invalid and throws is True
 
         """
-        if player_id is None:
-            player_id = self.current_player
-
-        if total and value:
-            raise ValueError(
-                "Got arguments for both total and value. Expected only one."
-            )
-
-        if value:
-            warnings.warn(
-                "The :code:`value` has been renamed to :code:`total` and will "
-                "be redefined in 1.0.0. Currently, :code:`value` and :code:`total` "
-                "mean to raise *to* the amount given. In 1.0.0, :code:`value` will "
-                "mean to raise an amount more than the current bet amount.",
-                DeprecationWarning,
-            )
-            total = value
-
-        # ALL_IN should be translated
-        new_action, new_total = action, total
-        if new_action == ActionType.ALL_IN:
-            new_action, new_total = self._translate_allin(new_action, new_total)
-
-        player_amount = self.player_bet_amount(player_id)
-        chips_to_call = self.chips_to_call(player_id)
-
-        if not action:
-            return False, "Action is None."
-
-        if self.current_player != player_id:
-            return (
-                False,
-                f"Player {player_id} is not the current "
-                f"player (Current player {self.current_player})",
-            )
-
-        if (
-            new_action == ActionType.CALL
-            and self.players[player_id].state != PlayerState.TO_CALL
-        ):
-            return (
-                False,
-                f"Player {player_id} has state "
-                f"{self.players[player_id].state.name} cannot CALL",
-            )
-
-        if (
-            new_action == ActionType.CHECK
-            and self.players[player_id].state != PlayerState.IN
-        ):
-            return (
-                False,
-                f"Player {player_id} has state {self.players[player_id].state.name} cannot CHECK",
-            )
-
-        if new_action == ActionType.RAISE:
-            if new_total is None or new_total == 0:
-                return False, "Expected value to not be None or 0 for action RAISE."
-
-            if not self.raise_option:
-                return (
-                    False,
-                    "Betting round is over at this point, can only CALL or FOLD.",
-                )
-
-            if (
-                self.total_to_value(new_total, player_id) < self.min_raise()
-                and new_total < player_amount + self.players[player_id].chips
-            ):
-                return (
-                    False,
-                    f"Cannot raise {self.total_to_value(new_total, player_id)}, "
-                    f"less than the min raise {self.min_raise()} and player "
-                    f"{player_id} is not going all-in.",
-                )
-            if player_amount + self.players[player_id].chips < new_total:
-                return (
-                    False,
-                    f"Cannot raise {new_total}, more than the number of chips "
-                    f"available {player_amount + self.players[player_id].chips}",
-                )
-            if new_total < chips_to_call:
-                return (
-                    False,
-                    f"Expected raise value {new_total} to be more "
-                    f"than the chips to call {chips_to_call}",
-                )
-        return True, ""
+        pass
 
     @versionadded(version="0.9.0")
     def get_available_moves(self):
@@ -879,24 +595,7 @@ class TexasHoldEm:
             total (int, optional): In the case of raise, how much to raise *to*
 
         """
-        # ALL_IN should be translated
-        if action == ActionType.ALL_IN:
-            action, total = self._translate_allin(action, total=total)
-
-        player_amount = self.player_bet_amount(self.current_player)
-        chips_to_call = self.chips_to_call(self.current_player)
-
-        # Execute move
-        if action == ActionType.CALL:
-            self._player_post(self.current_player, chips_to_call)
-        elif action == ActionType.CHECK:
-            pass
-        elif action == ActionType.RAISE:
-            self._player_post(self.current_player, total - player_amount)
-        elif action == ActionType.FOLD:
-            self.players[self.current_player].state = PlayerState.OUT
-            for i in range(self.players[self.current_player].last_pot + 1):
-                self.pots[i].remove_player(self.current_player)
+        pass
 
     def _translate_allin(
         self, action: ActionType, total: int = None
@@ -906,19 +605,7 @@ class TexasHoldEm:
         either call or raise.
 
         """
-        if action != ActionType.ALL_IN:
-            return action, total
-
-        if self.players[self.current_player].chips <= self.chips_to_call(
-            self.current_player
-        ):
-            return ActionType.CALL, None
-
-        return (
-            ActionType.RAISE,
-            self.player_bet_amount(self.current_player)
-            + self.players[self.current_player].chips,
-        )
+        pass
 
     def _previous_all_in_sum(self) -> int:
         """
@@ -927,18 +614,7 @@ class TexasHoldEm:
         Returns:
             int: The sum of the raise values of the most recent all-in raise players.
         """
-        raised_sum = 0
-
-        for action in reversed(self.hand_history[self.hand_phase].actions):
-            if (
-                self.players[action.player_id].state == PlayerState.ALL_IN
-                and action.action_type == ActionType.RAISE
-            ):
-                raised_sum += action.value
-            elif self.players[action.player_id].state == PlayerState.IN:
-                break
-
-        return raised_sum
+        pass
 
     def _betting_round(self, hand_phase: HandPhase) -> Iterator[TexasHoldEm]:
         """
@@ -954,100 +630,7 @@ class TexasHoldEm:
             ValueError: If self.hand_state is not a valid betting round
 
         """
-        if hand_phase not in (
-            HandPhase.PREFLOP,
-            HandPhase.FLOP,
-            HandPhase.TURN,
-            HandPhase.RIVER,
-        ):
-            raise ValueError("Not valid betting round!")
-
-        if hand_phase != self.hand_phase:
-            raise ValueError(
-                f"Hand phase mismatch: expected {self.hand_phase}, got {hand_phase}"
-            )
-
-        # add new cards to the board
-        new_cards = self._deck.draw(num=hand_phase.new_cards())
-        self.hand_history[hand_phase] = BettingRoundHistory(
-            new_cards=new_cards, actions=[]
-        )
-        self.board.extend(new_cards)
-
-        # reset last raise
-        first_pot = self._last_pot_id()
-        self.last_raise = 0
-        self.raise_option = True
-
-        # player to the left of the button starts
-        self.current_player = self.btn_loc + 1
-        if hand_phase == HandPhase.PREFLOP:
-            self.current_player = self.bb_loc + 1
-
-        player_queue = deque(self.active_iter(self.current_player))
-
-        while not self._is_hand_over():
-            # WSOP 2021 Rule 96
-            # if no more active players that can raise continue with the players to call
-            # while disabling the raise availability.
-            if not player_queue:
-                player_queue = deque(
-                    self.player_iter(
-                        loc=self.current_player + 1, match_states=(PlayerState.TO_CALL,)
-                    )
-                )
-                if not player_queue:
-                    break
-
-                self.raise_option = False
-
-            # book keeping
-            prev_raised = self.last_raise
-
-            # set the current player and yield
-            self.current_player = player_queue.popleft()
-            yield self
-
-            action, total = self._translate_allin(*self._action)
-            value = self.total_to_value(total=total, player_id=self.current_player)
-            self.validate_move(action=action, total=total, throws=True)
-
-            betting_history = self.hand_history[self.hand_phase]
-            betting_history.actions.append(
-                PlayerAction(
-                    player_id=self.current_player,
-                    action_type=action,
-                    total=total,
-                    value=value,
-                )
-            )
-
-            self._take_action(action, total=total)
-
-            # On raise, everyone eligible gets to take another action
-            if action == ActionType.RAISE:
-                # WSOP 2021 Rule 96
-                # An all-in raise less than the previous raise shall not reopen
-                # the bidding unless two or more such all-in raises total greater
-                # than or equal to the previous raise.
-                raise_sum = self._previous_all_in_sum()
-                if value < prev_raised:
-                    if raise_sum < prev_raised:
-                        continue
-                    # Exception for rule 96, set this
-                    self.last_raise = raise_sum
-
-                # reset the round (i.e. as if the betting round started here)
-                player_queue = deque(self.active_iter(self.current_player))
-
-                # Throwaway current player
-                # Edge case: active_iter already excludes ALL_IN
-                if self.players[self.current_player].state != PlayerState.ALL_IN:
-                    player_queue.popleft()
-
-        # consolidate betting to all pots in this betting round
-        for i in range(first_pot, len(self.pots)):
-            self._get_pot(i).collect_bets()
+        pass
 
     def get_hand(self, player_id) -> List[Card]:
         """
@@ -1113,31 +696,7 @@ class TexasHoldEm:
             ValueError: If no hand is running or if the move is invalid.
 
         """
-        if not self.is_hand_running():
-            raise ValueError("No hand is running")
-
-        if total and value:
-            raise ValueError(
-                "Got arguments for both total and value. Expected only one."
-            )
-
-        if value:
-            warnings.warn(
-                "The :code:`value` has been renamed to :code:`total` and will "
-                "be redefined in 1.0.0. Currently, :code:`value` and :code:`total` "
-                "mean to raise *to* the amount given. In 1.0.0, :code:`value` will "
-                "mean to raise an amount more than the current bet amount.",
-                DeprecationWarning,
-            )
-            total = value
-
-        self.validate_move(action=action_type, total=total, throws=True)
-        self._action = (action_type, total)
-
-        try:
-            next(self._hand_gen)
-        except StopIteration:
-            pass
+        pass
 
     def _hand_iter(self) -> Iterator[TexasHoldEm]:
         """
@@ -1194,7 +753,7 @@ class TexasHoldEm:
             os.PathLike: The path to the history file
 
         """
-        return self.hand_history.export_history(path)
+        pass
 
     @staticmethod
     def import_history(path: Union[str, os.PathLike]) -> Iterator[TexasHoldEm]:
@@ -1211,7 +770,7 @@ class TexasHoldEm:
             HistoryImportError: If the file given does not exist or if the file is invalid
 
         """
-        return TexasHoldEm._import_history(History.import_history(path))
+        pass
 
     @staticmethod
     def _import_history(history: History) -> Iterator[TexasHoldEm]:
@@ -1225,64 +784,7 @@ class TexasHoldEm:
             HistoryImportError: If there was an error running the history.
 
         """
-        # pylint: disable=protected-access
-        num_players = len(history.prehand.player_chips)
-        game = TexasHoldEm(
-            buyin=1,
-            big_blind=history.prehand.big_blind,
-            small_blind=history.prehand.small_blind,
-            max_players=num_players,
-        )
-
-        # button placed right before 0
-        game.btn_loc = num_players - 1
-
-        # read chips
-        for i in game.player_iter(0):
-            game.players[i].chips = history.prehand.player_chips[i]
-
-        # stack deck
-        deck = Deck()
-        deck.cards = list(history.settle.new_cards)
-
-        # player actions in a stack
-        player_actions: List[Tuple[int, ActionType, Optional[int]]] = []
-        for bet_round in (history.river, history.turn, history.flop, history.preflop):
-            if bet_round:
-                deck.cards = bet_round.new_cards + deck.cards
-                for action in reversed(bet_round.actions):
-                    player_actions.insert(
-                        0, (action.player_id, action.action_type, action.total)
-                    )
-
-        # start hand (deck will deal)
-        game.start_hand()
-
-        # give players old cards
-        for i in game.player_iter():
-            game.hands[i] = history.prehand.player_cards[i]
-
-        # swap decks
-        game._deck = deck
-
-        while game.is_hand_running():
-            yield game
-
-            try:
-                player_id, action, total = player_actions.pop(0)
-            except IndexError as err:
-                raise HistoryImportError(
-                    "Expected more actions than given in the history file."
-                ) from err
-
-            if player_id != game.current_player:
-                raise HistoryImportError(
-                    f"Error replaying history: action player {player_id} "
-                    f"is not current player {game.current_player}"
-                )
-
-            game.take_action(action, total=total)
-        yield game
+        pass
 
     def copy(self, shuffle: bool = True):
         """
@@ -1292,80 +794,7 @@ class TexasHoldEm:
             TexasHoldEm: A copy of the game.
 
         """
-        # pylint: disable=protected-access
-        game = TexasHoldEm(
-            buyin=self.buyin,
-            big_blind=self.big_blind,
-            small_blind=self.small_blind,
-            max_players=len(self.players),
-        )
-
-        # general info
-        game.num_hands = self.num_hands
-
-        # button and blinds
-        game.btn_loc = self.btn_loc
-        game.sb_loc = self.sb_loc
-        game.bb_loc = self.bb_loc
-
-        if not self.is_hand_running():
-            # read chips
-            for i in game.player_iter(0):
-                game.players[i].chips = self.players[i].chips
-            return game
-
-        # replay last hand
-
-        # set button location
-        game.btn_loc = next(self.player_iter(loc=self.btn_loc - 1, reverse=True))
-
-        # read chips
-        for i in game.player_iter(0):
-            game.players[i].chips = self.hand_history.prehand.player_chips[i]
-
-        # cards
-        deck = self._deck.copy(shuffle=shuffle)
-
-        # stack deck
-        if self.hand_history.settle:
-            deck.cards = list(self.hand_history.settle.new_cards) + deck.cards
-
-        # player actions in a stack
-        player_actions: List[Tuple[int, ActionType, Optional[int]]] = []
-        for bet_round in (
-            self.hand_history.river,
-            self.hand_history.turn,
-            self.hand_history.flop,
-            self.hand_history.preflop,
-        ):
-            if bet_round:
-                deck.cards = bet_round.new_cards + deck.cards
-                for action in reversed(bet_round.actions):
-                    player_actions.insert(
-                        0, (action.player_id, action.action_type, action.total)
-                    )
-
-        # start hand (deck will deal)
-        game.start_hand()
-
-        for i, cards in self.hands.items():
-            game.hands[i] = cards.copy()
-
-        # swap decks
-        game._deck = deck
-
-        while player_actions:
-            player_id, action, total = player_actions.pop(0)
-
-            if player_id != game.current_player:
-                raise ValueError(
-                    f"Unexpected error when copying: action player {player_id} "
-                    f"is not current player {game.current_player}"
-                )
-
-            game.take_action(action, total=total)
-
-        return game
+        pass
 
     def __copy__(self):
         return self.copy(shuffle=False)

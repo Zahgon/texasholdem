@@ -66,25 +66,7 @@ class AbstractGUI(abc.ABC):
             ValueError: If any of the player ids given are invalid.
 
         """
-        if not visible_players:
-            self.visible_players = visible_players
-            return
-
-        sorted_players = sorted(list(visible_players))
-        if len(sorted_players) > self.game.max_players:
-            raise ValueError(
-                "Expected length of visible players to be <= number of players. "
-                f"Expected <= {self.game.max_players}, Got {len(sorted_players)}."
-            )
-
-        for player_id, criteria in (
-            (sorted_players[0], lambda i: i < 0),
-            (sorted_players[-1], lambda i: i > self.game.max_players - 1),
-        ):
-            if criteria(player_id):
-                raise ValueError(f"Unexpected player id {player_id}")
-
-        self.visible_players = sorted_players
+        pass
 
     @versionadded(version="0.7.0")
     def prompt_input(self):
@@ -180,34 +162,7 @@ class AbstractGUI(abc.ABC):
         abstract methods.
 
         """
-        if not self.game.is_hand_running():
-            return
-
-        self.display_state()
-
-        # Prompt for action input until valid
-        while True:
-            try:
-                self.prompt_input()
-                action, total = self.accept_input()
-                self.game.validate_move(action=action, total=total, throws=True)
-                break
-            except ValueError as err:
-                logger.warning("Caught error: %s.", str(err), exc_info=err)
-                self.display_error(str(err))
-
-        # Take the action in the game
-        self.game.take_action(action, total=total)
-
-        # Announce the move
-        self.display_action()
-
-        # display game after running action
-        self.display_state()
-
-        # Display the winners if the hand ended
-        if not self.game.is_hand_running():
-            self.display_win()
+        pass
 
     @versionadded(version="0.7.0")
     def replay_history(self, path: Union[str, os.PathLike]):
@@ -218,16 +173,4 @@ class AbstractGUI(abc.ABC):
         abstract methods.
 
         """
-        old_game = self.game
-        old_visible_players = self.visible_players
-
-        for state in TexasHoldEm.import_history(path):
-            self.game = state
-            self.set_visible_players(range(self.game.max_players))
-            self.refresh()
-            self.display_action()
-            self.display_state()
-            self.wait_until_prompted()
-
-        self.game = old_game
-        self.visible_players = old_visible_players
+        pass

@@ -79,4 +79,4 @@ class HandPhase(Enum):
             int: The number of new cards to add to the board
 
         """
-        return self.value.new_cards
+        pass
